@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniMax 生成工具</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✨ MiniMax Studio</h1>
+            <p>全模态 AI 创作平台 · 文本 · 语音 · 图片 · 视频 · 音乐</p>
+        </header>
+
+        <!-- 模式选择 -->
+        <div class="mode-tabs">
+            <button class="mode-btn active" data-mode="text">💬 文本</button>
+            <button class="mode-btn" data-mode="image">🖼️ 图片</button>
+            <button class="mode-btn" data-mode="video">🎬 视频</button>
+            <button class="mode-btn" data-mode="music">🎵 音乐</button>
+            <button class="mode-btn" data-mode="tts">🔊 语音</button>
+        </div>
+
+        <!-- 文本生成面板 -->
+        <div id="text-panel" class="panel active">
+            <div class="form-group">
+                <label>模型</label>
+                <select id="text-model">
+                    <option value="MiniMax-M2.7">MiniMax-M2.7</option>
+                    <option value="MiniMax-M2.7-highspeed">M2.7 极速版</option>
+                    <option value="MiniMax-M2.5">MiniMax-M2.5</option>
+                    <option value="MiniMax-M2.5-highspeed">M2.5 极速版</option>
+                    <option value="MiniMax-M2.1">MiniMax-M2.1</option>
+                    <option value="MiniMax-M2">MiniMax-M2</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>系统提示（可选）</label>
+                <textarea id="text-system" rows="2" placeholder="You are a helpful assistant."></textarea>
+            </div>
+            <div class="form-group">
+                <label>用户输入</label>
+                <textarea id="text-prompt" rows="6" placeholder="请输入你的问题或指令..."></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>最大 Token</label>
+                    <input type="number" id="text-max-tokens" value="1000" min="1" max="8192">
+                </div>
+                <div class="form-group">
+                    <label>Temperature</label>
+                    <input type="number" id="text-temp" value="0.7" min="0" max="1" step="0.1">
+                </div>
+            </div>
+            <button class="generate-btn" onclick="generateText()">生成回复</button>
+
+            <div id="text-result" class="result-area hidden">
+                <h3>回复</h3>
+                <div id="text-output" class="output-box"></div>
+                <div id="text-reasoning" class="reasoning-box hidden">
+                    <h4>思考过程</h4>
+                    <pre id="text-reasoning-content"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- 语音合成面板 -->
+        <div id="tts-panel" class="panel">
+            <div class="form-group">
+                <label>文本内容</label>
+                <textarea id="tts-text" rows="4" placeholder="请输入要合成的文本..."></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>音色</label>
+                    <select id="tts-voice">
+                        <option value="male-qn-qingse">男声-青涩</option>
+                        <option value="male-qn-jingying">男声-精英</option>
+                        <option value="male-qn-badao">男声-霸道</option>
+                        <option value="male-qn-daxuesheng">男声-大学生</option>
+                        <option value="female-shaonv">女声-少女</option>
+                        <option value="female-yujie">女声-御姐</option>
+                        <option value="female-chengshu">女声-成熟</option>
+                        <option value="female-tianmei">女声-甜美</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>情感</label>
+                    <select id="tts-emotion">
+                        <option value="happy">开心</option>
+                        <option value="sad">悲伤</option>
+                        <option value="angry">愤怒</option>
+                        <option value="neutral">平静</option>
+                        <option value="excited">兴奋</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>语速</label>
+                    <input type="number" id="tts-speed" value="1" min="0.5" max="2" step="0.1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>音调</label>
+                    <input type="number" id="tts-pitch" value="0" min="-10" max="10" step="1">
+                </div>
+                <div class="form-group">
+                    <label>音量</label>
+                    <input type="number" id="tts-vol" value="1" min="0" max="10" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>格式</label>
+                    <select id="tts-format">
+                        <option value="mp3">MP3</option>
+                        <option value="wav">WAV</option>
+                        <option value="pcm">PCM</option>
+                    </select>
+                </div>
+            </div>
+            <button class="generate-btn" onclick="generateTTS()">合成语音</button>
+
+            <div id="tts-result" class="result-area hidden">
+                <h3>合成结果</h3>
+                <audio id="tts-audio" controls></audio>
+                <a id="download-tts" class="download-btn" download>下载音频</a>
+            </div>
+        </div>
+
+        <!-- 图片生成面板 -->
+        <div id="image-panel" class="panel">
+            <div class="sub-tabs">
+                <button class="sub-btn active" data-sub="text-to-image">文生图</button>
+                <button class="sub-btn" data-sub="image-to-image">图生图</button>
+            </div>
+
+            <!-- 文生图 -->
+            <div id="text-to-image" class="sub-panel active">
+                <div class="form-group">
+                    <label>提示词</label>
+                    <textarea id="img-text-prompt" rows="4" placeholder="描述你想要的画面..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>宽高比</label>
+                        <select id="img-text-ratio">
+                            <option value="1:1">1:1 正方形</option>
+                            <option value="16:9">16:9 宽屏</option>
+                            <option value="9:16">9:16 竖屏</option>
+                            <option value="3:4">3:4 竖版</option>
+                            <option value="4:3">4:3 横版</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>模型</label>
+                        <select id="img-text-model">
+                            <option value="image-01">image-01</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateTextImage()">生成图片</button>
+            </div>
+
+            <!-- 图生图 -->
+            <div id="image-to-image" class="sub-panel">
+                <div class="form-group">
+                    <label>提示词</label>
+                    <textarea id="img-img-prompt" rows="4" placeholder="描述你想要的画面..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>参考图片 URL</label>
+                    <input type="text" id="img-img-ref" placeholder="https://example.com/image.jpg">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>宽高比</label>
+                        <select id="img-img-ratio">
+                            <option value="1:1">1:1 正方形</option>
+                            <option value="16:9">16:9 宽屏</option>
+                            <option value="9:16">9:16 竖屏</option>
+                            <option value="3:4">3:4 竖版</option>
+                            <option value="4:3">4:3 横版</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>模型</label>
+                        <select id="img-img-model">
+                            <option value="image-01">image-01</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateImageImage()">生成图片</button>
+            </div>
+
+            <!-- 图片结果 -->
+            <div id="image-result" class="result-area hidden">
+                <h3>生成结果</h3>
+                <img id="generated-image" src="" alt="生成的图片">
+                <a id="download-image" class="download-btn" download>下载图片</a>
+            </div>
+        </div>
+
+        <!-- 视频生成面板 -->
+        <div id="video-panel" class="panel">
+            <div class="sub-tabs">
+                <button class="sub-btn active" data-sub="text-to-video">文生视频</button>
+                <button class="sub-btn" data-sub="image-to-video">图生视频</button>
+                <button class="sub-btn" data-sub="start-end-video">首尾帧</button>
+                <button class="sub-btn" data-sub="subject-video">主体参考</button>
+            </div>
+
+            <!-- 文生视频 -->
+            <div id="text-to-video" class="sub-panel active">
+                <div class="form-group">
+                    <label>提示词</label>
+                    <textarea id="vid-text-prompt" rows="4" placeholder="描述视频内容..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>时长</label>
+                        <select id="vid-text-duration">
+                            <option value="5">5秒</option>
+                            <option value="6" selected>6秒</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>分辨率</label>
+                        <select id="vid-text-resolution">
+                            <option value="1080P" selected>1080P</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>模型</label>
+                        <select id="vid-text-model">
+                            <option value="MiniMax-Hailuo-2.3">Hailuo-2.3</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateTextVideo()">生成视频</button>
+            </div>
+
+            <!-- 图生视频 -->
+            <div id="image-to-video" class="sub-panel">
+                <div class="form-group">
+                    <label>提示词</label>
+                    <textarea id="vid-img-prompt" rows="4" placeholder="描述视频动态..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>首帧图片 URL</label>
+                    <input type="text" id="vid-img-first" placeholder="https://example.com/image.jpg">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>时长</label>
+                        <select id="vid-img-duration">
+                            <option value="5">5秒</option>
+                            <option value="6" selected>6秒</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>分辨率</label>
+                        <select id="vid-img-resolution">
+                            <option value="1080P" selected>1080P</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateImageVideo()">生成视频</button>
+            </div>
+
+            <!-- 首尾帧视频 -->
+            <div id="start-end-video" class="sub-panel">
+                <div class="form-group">
+                    <label>提示词</label>
+                    <textarea id="vid-se-prompt" rows="4" placeholder="描述视频过渡..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>首帧图片 URL</label>
+                        <input type="text" id="vid-se-first" placeholder="起始画面">
+                    </div>
+                    <div class="form-group">
+                        <label>尾帧图片 URL</label>
+                        <input type="text" id="vid-se-last" placeholder="结束画面">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>时长</label>
+                        <select id="vid-se-duration">
+                            <option value="5">5秒</option>
+                            <option value="6" selected>6秒</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>分辨率</label>
+                        <select id="vid-se-resolution">
+                            <option value="1080P" selected>1080P</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateStartEndVideo()">生成视频</button>
+            </div>
+
+            <!-- 主体参考视频 -->
+            <div id="subject-video" class="sub-panel">
+                <div class="form-group">
+                    <label>提示词</label>
+                    <textarea id="vid-sub-prompt" rows="4" placeholder="描述视频内容..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>人物参考图片 URL</label>
+                    <input type="text" id="vid-sub-image" placeholder="人物照片URL">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>时长</label>
+                        <select id="vid-sub-duration">
+                            <option value="5">5秒</option>
+                            <option value="6" selected>6秒</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>分辨率</label>
+                        <select id="vid-sub-resolution">
+                            <option value="1080P" selected>1080P</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>模型</label>
+                        <select id="vid-sub-model">
+                            <option value="S2V-01">S2V-01</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateSubjectVideo()">生成视频</button>
+            </div>
+
+            <!-- 视频状态/结果 -->
+            <div id="video-status" class="status-area hidden">
+                <div class="progress-bar">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+                <p id="status-text">等待中...</p>
+            </div>
+
+            <div id="video-result" class="result-area hidden">
+                <h3>生成完成</h3>
+                <video id="generated-video" controls></video>
+                <a id="download-video" class="download-btn" download>下载视频</a>
+            </div>
+        </div>
+
+        <!-- 音乐生成面板 -->
+        <div id="music-panel" class="panel">
+            <div class="sub-tabs">
+                <button class="sub-btn active" data-sub="text-to-music">文生音乐</button>
+                <button class="sub-btn" data-sub="lyrics">歌词生成</button>
+                <button class="sub-btn" data-sub="cover-one">一步翻唱</button>
+                <button class="sub-btn" data-sub="cover-two">两步翻唱</button>
+            </div>
+
+            <!-- 文生音乐 -->
+            <div id="text-to-music" class="sub-panel active">
+                <div class="form-group">
+                    <label>音乐风格描述</label>
+                    <textarea id="music-prompt" rows="3" placeholder="例如：Mandopop, Festive, Upbeat, Celebration"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>歌词（可选，留空则自动生成或纯器乐）</label>
+                    <textarea id="music-lyrics" rows="6" placeholder="[Verse]\n歌词内容...\n\n[Chorus]\n副歌内容..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>模型</label>
+                        <select id="music-model">
+                            <option value="music-2.6">Music 2.6</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>纯器乐</label>
+                        <select id="music-instrumental">
+                            <option value="">否（带歌词）</option>
+                            <option value="true">是（纯音乐）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>自动优化歌词</label>
+                        <select id="music-optimizer">
+                            <option value="">否</option>
+                            <option value="true">是（无歌词时自动生成）</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateMusic()">生成音乐</button>
+            </div>
+
+            <!-- 歌词生成 -->
+            <div id="lyrics" class="sub-panel">
+                <div class="form-group">
+                    <label>主题/风格</label>
+                    <input type="text" id="lyrics-prompt" placeholder="例如：一首欢乐的新年歌曲">
+                </div>
+                <div class="form-group">
+                    <label>模式</label>
+                    <select id="lyrics-mode">
+                        <option value="write_full_song">完整歌曲</option>
+                    </select>
+                </div>
+                <button class="generate-btn" onclick="generateLyrics()">生成歌词</button>
+                <div id="lyrics-result" class="result-area hidden">
+                    <h3>生成的歌词</h3>
+                    <pre id="generated-lyrics"></pre>
+                    <button class="generate-btn" onclick="useLyrics()" style="margin-top: 8px;">使用此歌词生成音乐</button>
+                </div>
+            </div>
+
+            <!-- 一步翻唱 -->
+            <div id="cover-one" class="sub-panel">
+                <div class="form-group">
+                    <label>参考音频 URL</label>
+                    <input type="text" id="cover-one-audio" placeholder="https://example.com/song.mp3">
+                </div>
+                <div class="form-group">
+                    <label>目标风格</label>
+                    <textarea id="cover-one-prompt" rows="2" placeholder="例如：爵士风格，慵懒深夜酒吧，萨克斯"></textarea>
+                </div>
+                <button class="generate-btn" onclick="generateCoverOne()">生成翻唱</button>
+            </div>
+
+            <!-- 两步翻唱 -->
+            <div id="cover-two" class="sub-panel">
+                <div class="step-box">
+                    <h4>步骤 1：预处理（提取歌词和特征）</h4>
+                    <div class="form-group">
+                        <label>参考音频 URL</label>
+                        <input type="text" id="cover-two-audio" placeholder="https://example.com/song.mp3">
+                    </div>
+                    <button class="generate-btn secondary" onclick="preprocessCover()">提取特征</button>
+                    <div id="preprocess-result" class="result-area hidden">
+                        <h4>提取的歌词</h4>
+                        <textarea id="extracted-lyrics" rows="8"></textarea>
+                        <input type="hidden" id="cover-feature-id">
+                    </div>
+                </div>
+                <div class="step-box" style="margin-top: 16px;">
+                    <h4>步骤 2：修改歌词并生成翻唱</h4>
+                    <div class="form-group">
+                        <label>目标风格</label>
+                        <textarea id="cover-two-prompt" rows="2" placeholder="例如：爵士风格，慵懒深夜酒吧，萨克斯"></textarea>
+                    </div>
+                    <button class="generate-btn" onclick="generateCoverTwo()">生成翻唱</button>
+                </div>
+            </div>
+
+            <!-- 音乐结果 -->
+            <div id="music-result" class="result-area hidden">
+                <h3>生成结果</h3>
+                <audio id="generated-audio" controls></audio>
+                <a id="download-music" class="download-btn" download>下载音频</a>
+            </div>
+        </div>
+
+        <!-- 全局提示 -->
+        <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
